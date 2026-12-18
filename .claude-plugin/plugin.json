@@ -1,0 +1,15 @@
+{
+  "name": "weelkit-aeo",
+  "version": "1.0.0",
+  "description": "Free, local-first, zero-API-key Answer Engine Optimization (AEO) skill for Claude Code, Cursor, Codex, Antigravity, Windsurf, and OpenClaw.",
+  "author": {
+    "name": "Weelkit",
+    "url": "https://weelkit.com"
+  },
+  "homepage": "https://weelkit.com/tools/aeo-skill",
+  "repository": "https://github.com/Weelkit/aeo-skill",
+  "license": "MIT",
+  "skills": [
+    "./skills/weelkit-aeo"
+  ]
+}

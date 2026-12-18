@@ -1,0 +1,33 @@
+{
+  "name": "weelkit",
+  "owner": {
+    "name": "Weelkit",
+    "url": "https://weelkit.com"
+  },
+  "metadata": {
+    "description": "Free, local-first, zero-API-key Answer Engine Optimization (AEO) and AI visibility skill for coding agents.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "aeo",
+      "source": "./",
+      "description": "Audit technical AI agent readiness, mine real buyer prompts from free public internet sources, capture live incognito AI search answers & citations, diagnose retrieved-but-dropped pages, and ship codebase fixes locally.",
+      "version": "1.0.0",
+      "license": "MIT",
+      "keywords": [
+        "aeo",
+        "geo",
+        "ai-visibility",
+        "seo",
+        "llms-txt",
+        "json-ld",
+        "citations",
+        "weelkit"
+      ],
+      "skills": [
+        "./skills/weelkit-aeo"
+      ]
+    }
+  ]
+}
