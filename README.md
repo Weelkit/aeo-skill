@@ -1,6 +1,5 @@
 # Weelkit Open AEO Skill
 
-[![CI](https://github.com/Weelkit/aeo-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/Weelkit/aeo-skill/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B%20stdlib-informational.svg)](#scripts)
 [![Local-First](https://img.shields.io/badge/Mode-Local--First%20%2B%20BYOK%2FMCP-brightgreen.svg)](https://weelkit.com/tools/aeo-skill)
