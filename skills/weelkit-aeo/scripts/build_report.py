@@ -148,6 +148,7 @@ def build_html_report(workspace_dir: str | Path) -> Path:
                 f"<td>{escape_html(rd.get('rank', 0))}</td><td>{escape_html(rd.get('backlinks', 0))}</td>"
                 f"<td>{escape_html(rd.get('dofollow', 0))}</td></tr>"
             )
+        bl_tbody = "".join(bl_rows) or "<tr><td colspan='4' class='muted'>No referring domains sampled.</td></tr>"
         optional_cards_html += (
             f"<div class='card'><h2>Backlinks &amp; Authority (DataForSEO)</h2>"
             f"<p class='muted'>Domain Rank: <strong>{escape_html(backlinks.get('domain_rank', 0))}</strong> · "
@@ -156,7 +157,7 @@ def build_html_report(workspace_dir: str | Path) -> Path:
             f"Sampled Quality: <strong>{escape_html(backlinks.get('quality_domains_sampled', 0))}</strong> · "
             f"Filtered Noise: <strong>{escape_html(backlinks.get('noise_domains_sampled', 0))}</strong></p>"
             "<table><thead><tr><th>Quality Referring Domain</th><th style='width:90px'>Rank</th><th style='width:100px'>Backlinks</th><th style='width:100px'>Dofollow</th></tr></thead>"
-            f"<tbody>{''.join(bl_rows) or '<tr><td colspan=\"4\" class=\"muted\">No referring domains sampled.</td></tr>'}</tbody></table></div>"
+            f"<tbody>{bl_tbody}</tbody></table></div>"
         )
 
     if ai_referrals.get("total_ai_sessions"):
