@@ -22,9 +22,9 @@ import re
 import sys
 import time
 import urllib.parse
-from typing import Any, Dict, List, Set
+from typing import Any, Dict, List, Set, Tuple
 
-from _aeo_common import ensure_workspace, fetch_url, normalize_domain, now_iso, write_json
+from _aeo_common import ensure_workspace, fetch_url, load_local_env, normalize_domain, now_iso, post_json, write_json
 
 REDDIT_UA = "WeelkitOpenAEOSkill/1.0 (+https://github.com/Weelkit/aeo-skill)"
 
@@ -148,6 +148,66 @@ def _hn_search(query: str, limit: int = 10) -> List[Dict[str, Any]]:
         return []
 
 
+def _serper_paa_and_related(query: str, api_key: str, gl: str = "us") -> Tuple[List[str], List[str]]:
+    if not api_key:
+        return ([], [])
+    resp = post_json(
+        "https://google.serper.dev/search",
+        {"q": query, "gl": gl, "num": 10},
+        headers={"X-API-KEY": api_key},
+        timeout=12.0,
+    )
+    if resp.status != 200:
+        return ([], [])
+    try:
+        data = json.loads(resp.text)
+        paa = [str(x.get("question") or "").strip() for x in (data.get("peopleAlsoAsk") or []) if isinstance(x, dict) and x.get("question")]
+        rel = [str(x.get("query") or "").strip() for x in (data.get("relatedSearches") or []) if isinstance(x, dict) and x.get("query")]
+        return (paa, rel)
+    except Exception:
+        return ([], [])
+
+
+def _brave_web_titles(query: str, api_key: str) -> List[Dict[str, str]]:
+    if not api_key:
+        return []
+    url = "https://api.search.brave.com/res/v1/web/search?" + urllib.parse.urlencode({"q": query, "count": "8"})
+    resp = fetch_url(url, headers={"Accept": "application/json", "X-Subscription-Token": api_key}, timeout=12.0)
+    if resp.status != 200:
+        return []
+    try:
+        data = json.loads(resp.text)
+        out = []
+        for r in ((data.get("web") or {}).get("results") or []):
+            if isinstance(r, dict) and r.get("url"):
+                out.append({"title": str(r.get("title") or ""), "url": str(r["url"])})
+        return out
+    except Exception:
+        return []
+
+
+def _exa_discovery(query: str, api_key: str) -> List[Dict[str, str]]:
+    if not api_key:
+        return []
+    resp = post_json(
+        "https://api.exa.ai/search",
+        {"query": query, "numResults": 8, "type": "auto"},
+        headers={"x-api-key": api_key},
+        timeout=15.0,
+    )
+    if resp.status != 200:
+        return []
+    try:
+        data = json.loads(resp.text)
+        return [
+            {"title": str(r.get("title") or ""), "url": str(r["url"])}
+            for r in (data.get("results") or [])
+            if isinstance(r, dict) and r.get("url")
+        ]
+    except Exception:
+        return []
+
+
 def _clean_prompt_question(raw: str) -> str:
     s = re.sub(r"\s+", " ", (raw or "").strip())
     if not s:
@@ -171,7 +231,9 @@ def run_prompt_research(
     region: str = "us",
     lang: str = "en",
     audience: str = "",
+    env: Dict[str, str] | None = None,
 ) -> Dict[str, Any]:
+    env_map = env or {}
     comps = [c.strip() for c in (competitors or []) if c.strip()]
     cat = category.strip()
     dom = normalize_domain(domain)
@@ -215,6 +277,14 @@ def run_prompt_research(
     else:
         reddit_brand = []
     hn_posts = _hn_search(cat, limit=10)
+
+    # Optional BYOK live SERP / semantic enrichment (auto-enabled only if keys are configured)
+    serper_key = env_map.get("SERPER_API_KEY", "")
+    brave_key = env_map.get("BRAVE_API_KEY", "")
+    exa_key = env_map.get("EXA_API_KEY", "")
+    serper_paa, serper_related = _serper_paa_and_related(f"best {cat}", serper_key, gl=region)
+    brave_results = _brave_web_titles(f"best {cat} comparison", brave_key)
+    exa_results = _exa_discovery(f"best {cat} alternatives and honest comparison", exa_key)
 
     # Rank active subreddits from discovered posts
     sub_counts: collections.Counter[str] = collections.Counter()
@@ -290,6 +360,16 @@ def run_prompt_research(
             _add_prompt(title, "unbranded_discovery", "community_buyer_question", "reddit", f"{post['subreddit']} ({post['url']})")
         if sum(1 for p in prompts if p["source"] == "reddit") >= 6:
             break
+
+    # Optional Serper People Also Ask & Related Searches (when SERPER_API_KEY is set)
+    for q in serper_paa[:6]:
+        if brand_low and brand_low in q.lower():
+            continue
+        _add_prompt(q, "unbranded_discovery", "people_also_ask", "serper_paa", "Google People Also Ask")
+    for q in serper_related[:4]:
+        if brand_low and brand_low in q.lower():
+            continue
+        _add_prompt(q, "unbranded_discovery", "related_search", "serper_related", "Google Related Searches")
 
     # Competitor comparison prompts
     for comp in comps[:4]:
@@ -375,6 +455,10 @@ def run_prompt_research(
             "google_autocomplete": google_suggestions,
             "bing_autocomplete": bing_suggestions,
             "youtube_autocomplete": youtube_suggestions,
+            "serper_people_also_ask": serper_paa,
+            "serper_related_searches": serper_related,
+            "brave_search_results": brave_results,
+            "exa_discovery_results": exa_results,
         },
     }
 
@@ -393,6 +477,7 @@ def main() -> int:
     args = ap.parse_args()
 
     comps = [c.strip() for c in args.competitors.split(",") if c.strip()]
+    ws = ensure_workspace(args.workspace)
     result = run_prompt_research(
         brand=args.brand,
         category=args.category,
@@ -401,9 +486,9 @@ def main() -> int:
         region=args.region,
         lang=args.lang,
         audience=args.audience,
+        env=load_local_env(ws),
     )
 
-    ws = ensure_workspace(args.workspace)
     out_path = ws / "prompts.json"
     write_json(out_path, result)
 

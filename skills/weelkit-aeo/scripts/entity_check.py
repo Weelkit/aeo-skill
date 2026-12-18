@@ -17,7 +17,7 @@ import sys
 import urllib.parse
 from typing import Any, Dict, List
 
-from _aeo_common import ensure_workspace, fetch_url, normalize_domain, now_iso, write_json
+from _aeo_common import ensure_workspace, fetch_url, get_env, normalize_domain, now_iso, write_json
 
 WIKI_UA = "WeelkitOpenAEOSkill/1.0 (+https://github.com/Weelkit/aeo-skill)"
 
@@ -176,6 +176,7 @@ def run_entity_check(
     domain: str,
     category: str = "",
     competitor_domains: List[str] | None = None,
+    workspace_dir: str = "aeo",
 ) -> Dict[str, Any]:
     dom = normalize_domain(domain)
     brand_wd = _wikidata_search(brand, limit=5)
@@ -192,7 +193,7 @@ def run_entity_check(
     ]
     collision_risk = len(exact_collisions) >= 2
 
-    opr_key = os.environ.get("OPEN_PAGERANK_KEY", "").strip()
+    opr_key = get_env("OPEN_PAGERANK_KEY", workspace_dir)
     all_doms = [dom] + [normalize_domain(d) for d in (competitor_domains or []) if normalize_domain(d)]
     opr = _open_pagerank(all_doms, opr_key)
 
@@ -239,6 +240,7 @@ def main() -> int:
         domain=args.domain,
         category=args.category,
         competitor_domains=comp_doms,
+        workspace_dir=args.workspace,
     )
 
     ws = ensure_workspace(args.workspace)

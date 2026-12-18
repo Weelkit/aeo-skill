@@ -32,6 +32,9 @@ def build_html_report(workspace_dir: str | Path) -> Path:
     retrieval = read_json(ws / "data" / "retrieval.json", {}) or {}
     hallucinations = read_json(ws / "data" / "hallucinations.json", {}) or {}
     gaps = read_json(ws / "data" / "gaps.json", {}) or {}
+    gsc = read_json(ws / "data" / "gsc.json", {}) or {}
+    backlinks = read_json(ws / "data" / "backlinks.json", {}) or {}
+    ai_referrals = read_json(ws / "data" / "ai_referrals.json", {}) or {}
 
     brand = profile.get("brand") or visibility.get("brand") or readiness.get("domain") or "Website"
     domain = profile.get("domain") or readiness.get("domain") or visibility.get("domain") or ""
@@ -120,6 +123,58 @@ def build_html_report(workspace_dir: str | Path) -> Path:
             f"<td>{escape_html(h.get('prompt'))}</td><td><strong>{escape_html(h.get('issue'))}</strong></td></tr>"
         )
     hal_html = "".join(hal_rows) or "<tr><td colspan='4' class='muted'>No factual errors or hallucinations recorded.</td></tr>"
+
+    # Optional conditional cards for connected GSC, Backlinks, and AI Referral Traffic
+    optional_cards_html = ""
+    if gsc.get("top_pages") or gsc.get("google_winners_not_cited_by_ai"):
+        gsc_rows = []
+        for gp in (gsc.get("google_winners_not_cited_by_ai") or gsc.get("top_pages") or [])[:15]:
+            gsc_rows.append(
+                f"<tr><td><a href='{escape_html(gp.get('url'))}' target='_blank' rel='noreferrer'>{escape_html(gp.get('url'))}</a></td>"
+                f"<td>{escape_html(gp.get('impressions', 0))}</td><td>{escape_html(gp.get('clicks', 0))}</td>"
+                f"<td>{escape_html(gp.get('position', '—'))}</td></tr>"
+            )
+        optional_cards_html += (
+            "<div class='card'><h2>Google Search Console — High-Impression Pages Not Yet Cited by AI</h2>"
+            "<table><thead><tr><th>Page URL</th><th style='width:110px'>Impressions</th><th style='width:90px'>Clicks</th><th style='width:90px'>Avg Pos</th></tr></thead>"
+            f"<tbody>{''.join(gsc_rows)}</tbody></table></div>"
+        )
+
+    if backlinks.get("domain"):
+        bl_rows = []
+        for rd in (backlinks.get("quality_referring_domains") or [])[:15]:
+            bl_rows.append(
+                f"<tr><td><strong>{escape_html(rd.get('domain'))}</strong></td>"
+                f"<td>{escape_html(rd.get('rank', 0))}</td><td>{escape_html(rd.get('backlinks', 0))}</td>"
+                f"<td>{escape_html(rd.get('dofollow', 0))}</td></tr>"
+            )
+        optional_cards_html += (
+            f"<div class='card'><h2>Backlinks &amp; Authority (DataForSEO)</h2>"
+            f"<p class='muted'>Domain Rank: <strong>{escape_html(backlinks.get('domain_rank', 0))}</strong> · "
+            f"Total Backlinks: <strong>{escape_html(backlinks.get('total_backlinks', 0))}</strong> · "
+            f"Referring Domains: <strong>{escape_html(backlinks.get('referring_domains_total', 0))}</strong> · "
+            f"Sampled Quality: <strong>{escape_html(backlinks.get('quality_domains_sampled', 0))}</strong> · "
+            f"Filtered Noise: <strong>{escape_html(backlinks.get('noise_domains_sampled', 0))}</strong></p>"
+            "<table><thead><tr><th>Quality Referring Domain</th><th style='width:90px'>Rank</th><th style='width:100px'>Backlinks</th><th style='width:100px'>Dofollow</th></tr></thead>"
+            f"<tbody>{''.join(bl_rows) or '<tr><td colspan=\"4\" class=\"muted\">No referring domains sampled.</td></tr>'}</tbody></table></div>"
+        )
+
+    if ai_referrals.get("total_ai_sessions"):
+        ref_rows = []
+        for r in (ai_referrals.get("top_landing_pages") or [])[:15]:
+            ref_rows.append(
+                f"<tr><td>{_badge(r.get('engine', 'AI'), 'info')}</td>"
+                f"<td><code>{escape_html(r.get('landing_page', '/'))}</code></td>"
+                f"<td><strong>{escape_html(r.get('sessions', 0))}</strong></td>"
+                f"<td>{escape_html(r.get('conversions', 0))}</td></tr>"
+            )
+        optional_cards_html += (
+            f"<div class='card'><h2>AI Referral Traffic (GA4 / Analytics)</h2>"
+            f"<p class='muted'>Total AI-referred sessions: <strong>{escape_html(ai_referrals.get('total_ai_sessions', 0))}</strong> · "
+            f"Conversions: <strong>{escape_html(ai_referrals.get('total_conversions', 0))}</strong></p>"
+            "<table><thead><tr><th style='width:130px'>Engine</th><th>Landing Page</th><th style='width:100px'>Sessions</th><th style='width:110px'>Conversions</th></tr></thead>"
+            f"<tbody>{''.join(ref_rows)}</tbody></table></div>"
+        )
 
     # Cited URLs JSON embedded cleanly for instant client-side search & channel filtering
     cited_urls_json = json.dumps(citations.get("urls") or [], ensure_ascii=False).replace("</", "<\\/")
@@ -264,7 +319,9 @@ def build_html_report(workspace_dir: str | Path) -> Path:
     </table>
   </div>
 
-  <footer>Generated locally by Weelkit Open AEO Skill (MIT) — zero cloud account required.</footer>
+  {optional_cards_html}
+
+  <footer>Generated locally by Weelkit Open AEO Skill (MIT) — local-first, extensible with your own keys and MCPs.</footer>
 </div>
 
 <script>

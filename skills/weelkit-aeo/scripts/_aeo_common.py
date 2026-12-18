@@ -8,6 +8,7 @@ brand-matching, citation channel classification, and workspace I/O.
 
 from __future__ import annotations
 
+import base64
 import gzip
 import html as html_lib
 import ipaddress
@@ -502,6 +503,128 @@ def fetch_url(
             error=str(exc),
             redirect_chain=tracker.chain,
         )
+
+
+def post_json(
+    url: str,
+    payload: Any,
+    *,
+    headers: Optional[Dict[str, str]] = None,
+    basic_auth: Optional[Tuple[str, str]] = None,
+    timeout: float = 30.0,
+    max_bytes: int = 4_000_000,
+    user_agent: str = "WeelkitOpenAEOSkill/1.1 (+https://github.com/Weelkit/aeo-skill)",
+    verify_ssl: bool = True,
+) -> HttpResponse:
+    """Safe stdlib HTTP POST with JSON payload, optional Basic Auth, and gzip decoding."""
+    data = json.dumps(payload).encode("utf-8")
+    req_headers: Dict[str, str] = {
+        "User-Agent": user_agent,
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "Accept-Encoding": "gzip, deflate",
+    }
+    if basic_auth:
+        token = base64.b64encode(f"{basic_auth[0]}:{basic_auth[1]}".encode("utf-8")).decode("ascii")
+        req_headers["Authorization"] = f"Basic {token}"
+    if headers:
+        req_headers.update(headers)
+
+    opener = urllib.request.build_opener(
+        urllib.request.HTTPSHandler(context=_ssl_context(verify_ssl)),
+    )
+    req = urllib.request.Request(url, data=data, headers=req_headers, method="POST")
+    started = time.monotonic()
+
+    def _decode(raw: bytes, hdrs: Dict[str, str]) -> bytes:
+        ce = hdrs.get("content-encoding", "").lower()
+        try:
+            if "gzip" in ce:
+                return gzip.decompress(raw)
+            if "deflate" in ce:
+                try:
+                    return zlib.decompress(raw)
+                except zlib.error:
+                    return zlib.decompress(raw, -zlib.MAX_WBITS)
+        except Exception:
+            return raw
+        return raw
+
+    try:
+        with opener.open(req, timeout=timeout) as resp:
+            raw = resp.read(max_bytes)
+            hdrs = {k.lower(): v for k, v in resp.headers.items()}
+            elapsed = int((time.monotonic() - started) * 1000)
+            return HttpResponse(
+                url=url,
+                final_url=resp.geturl() or url,
+                status=getattr(resp, "status", 200) or 200,
+                headers=hdrs,
+                body=_decode(raw, hdrs),
+                elapsed_ms=elapsed,
+            )
+    except urllib.error.HTTPError as err:
+        elapsed = int((time.monotonic() - started) * 1000)
+        try:
+            raw = err.read(min(max_bytes, 256_000))
+        except Exception:
+            raw = b""
+        hdrs = {k.lower(): v for k, v in (err.headers.items() if err.headers else [])}
+        return HttpResponse(
+            url=url,
+            final_url=err.geturl() or url,
+            status=err.code,
+            headers=hdrs,
+            body=_decode(raw, hdrs),
+            elapsed_ms=elapsed,
+            error=str(err.reason),
+        )
+    except Exception as exc:
+        elapsed = int((time.monotonic() - started) * 1000)
+        return HttpResponse(
+            url=url,
+            final_url=url,
+            status=0,
+            headers={},
+            body=b"",
+            elapsed_ms=elapsed,
+            error=str(exc),
+        )
+
+
+def load_local_env(workspace_dir: str | Path = "aeo") -> Dict[str, str]:
+    """Load optional BYOK env vars from process env, aeo/.env, and ./.env (shell env wins).
+
+    Never mutates secret files or prints values.
+    """
+    merged: Dict[str, str] = {}
+    candidates = [Path(".env"), Path(workspace_dir) / ".env"]
+    for p in candidates:
+        if not p.is_file():
+            continue
+        try:
+            for raw_line in p.read_text(encoding="utf-8").splitlines():
+                line = raw_line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                if line.startswith("export "):
+                    line = line[7:].strip()
+                k, v = line.split("=", 1)
+                k = k.strip()
+                v = v.strip().strip('"').strip("'")
+                if k and v:
+                    merged[k] = v
+        except Exception:
+            continue
+    # Shell environment always overrides .env files
+    for k, v in os.environ.items():
+        if v:
+            merged[k] = v
+    return merged
+
+
+def get_env(key: str, workspace_dir: str | Path = "aeo", default: str = "") -> str:
+    return load_local_env(workspace_dir).get(key, default).strip()
 
 
 def is_bot_blocked(status: int, headers: Dict[str, str], body_text: str) -> bool:

@@ -15,9 +15,13 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 import _aeo_common as common
 import analyze_retrieval
+import api_visibility
 import build_report
+import connectors_status
+import dataforseo_enrich
 import diff_snapshots
 import generate_assets
+import gsc_import
 import offsite_intel
 import record_run
 
@@ -332,6 +336,100 @@ class TestEndToEndWorkspacePipeline(unittest.TestCase):
             self.assertEqual(d["unbranded_mention_rate_pct"]["delta"], 25.0)
             self.assertEqual(d["hallucinations"]["delta"], -2)
             self.assertIn("https://acmecms.dev/docs/astro", d["newly_cited_own_urls"])
+
+
+class TestLocalFirstConnectors(unittest.TestCase):
+    def test_env_loader_and_connectors_status(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp) / "aeo"
+            common.ensure_workspace(ws)
+            (ws / ".env").write_text(
+                '# comment\nDATAFORSEO_LOGIN="user@example.com"\nexport DATAFORSEO_PASSWORD=secret\nOPENROUTER_API_KEY=sk-or-test\n',
+                encoding="utf-8",
+            )
+            info = connectors_status.inspect_connectors(ws)
+            by_id = {c["id"]: c for c in info["byok_connectors"]}
+            self.assertTrue(by_id["dataforseo"]["connected"])
+            self.assertTrue(by_id["openrouter"]["connected"])
+            self.assertFalse(by_id["exa"]["connected"])
+            # Ensure no secret values ever appear in serialized status output
+            raw_dump = json.dumps(info)
+            self.assertNotIn("sk-or-test", raw_dump)
+            self.assertNotIn("secret", raw_dump)
+
+    def test_dataforseo_parsers_and_openrouter_extractor(self) -> None:
+        serp_res = {
+            "items": [
+                {
+                    "type": "ai_overview",
+                    "markdown": "AcmeCMS is a strong Astro CMS.",
+                    "references": [{"url": "https://acmecms.dev/docs/astro", "title": "Astro Docs"}],
+                },
+                {
+                    "type": "people_also_ask",
+                    "items": [{"title": "What is the best headless CMS for Astro?"}],
+                },
+            ]
+        }
+        ans, cites, paa = dataforseo_enrich.extract_ai_overview_from_serp(serp_res)
+        self.assertIn("AcmeCMS", ans)
+        self.assertEqual(len(cites), 1)
+        self.assertEqual(paa, ["What is the best headless CMS for Astro?"])
+        self.assertTrue(dataforseo_enrich.is_noise_backlink_domain("free-seo-directory.xyz", 2))
+        self.assertFalse(dataforseo_enrich.is_noise_backlink_domain("techcrunch.com", 900))
+
+        or_payload = {
+            "choices": [
+                {
+                    "message": {
+                        "content": "Perplexity recommends AcmeCMS.",
+                        "annotations": [
+                            {"type": "url_citation", "url_citation": {"url": "https://acmecms.dev/", "title": "AcmeCMS"}}
+                        ],
+                    }
+                }
+            ],
+            "citations": ["https://www.reddit.com/r/astro/comments/123/cms/"],
+        }
+        or_ans, or_cites = api_visibility.extract_openrouter_answer_and_citations(or_payload)
+        self.assertIn("AcmeCMS", or_ans)
+        self.assertEqual(len(or_cites), 2)
+
+    def test_gsc_csv_and_ga4_referrals_flow_into_gaps_and_report(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp) / "aeo"
+            common.ensure_workspace(ws)
+            pages_csv = ws / "raw" / "Pages.csv"
+            pages_csv.write_text(
+                "Top pages,Clicks,Impressions,CTR,Position\n"
+                "https://acmecms.dev/pricing,420,9500,4.42%,3.2\n"
+                "https://acmecms.dev/tiny,2,10,20%,8.0\n",
+                encoding="utf-8",
+            )
+            ga4_json = ws / "raw" / "ga4.json"
+            common.write_json(
+                ga4_json,
+                [
+                    {"source": "chatgpt.com", "landing_page": "/pricing", "sessions": 145, "conversions": 12},
+                    {"source": "perplexity.ai", "landing_page": "/docs/astro", "sessions": 88, "conversions": 6},
+                ],
+            )
+            gsc_res = gsc_import.import_gsc_data(ws, csv_paths=[pages_csv])
+            self.assertEqual(len(gsc_res["google_winners_not_cited_by_ai"]), 1)
+            self.assertEqual(gsc_res["google_winners_not_cited_by_ai"][0]["url"], "https://acmecms.dev/pricing")
+
+            ref_res = gsc_import.import_ai_referrals(ws, ga4_json)
+            self.assertEqual(ref_res["total_ai_sessions"], 233)
+            self.assertEqual(ref_res["total_conversions"], 18)
+
+            record_run.rebuild_aggregates(ws)
+            gaps = common.read_json(ws / "data" / "gaps.json")
+            self.assertTrue(any(g.get("category") == "gsc_ai_gap" for g in gaps["items"]))
+
+            html_text = build_report.build_html_report(ws).read_text(encoding="utf-8")
+            self.assertIn("Google Search Console", html_text)
+            self.assertIn("AI Referral Traffic", html_text)
+            self.assertIn("ChatGPT", html_text)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,18 @@
 
 All notable changes to `Weelkit/aeo-skill` are documented here.
 
+## [1.1.0] - 2026-12-18
+
+### Added
+- **Local-First + Optional BYOK & MCP architecture:** All core scripts continue to work 100% free locally with zero API keys, and now seamlessly auto-detect optional keys in `aeo/.env` or connected MCP servers.
+- `scripts/connectors_status.py` — Inspects active local tools and configured BYOK connectors without ever printing secret values.
+- `scripts/dataforseo_enrich.py` — Pure stdlib DataForSEO connector for geo-targeted Google AI Overviews, Google AI Mode, Bing SERP, search volume, Backlinks (with quality vs. noise domain filtering), and LLM Mentions (`--dry-run` included).
+- `scripts/api_visibility.py` — Pure stdlib automated web-grounded multi-engine sweep via OpenRouter (`OPENROUTER_API_KEY`) or direct OpenAI, Anthropic, Perplexity, and Gemini keys (`--dry-run` included).
+- `scripts/gsc_import.py` — Imports Google Search Console CSVs or GSC/GA4 MCP exports to correlate high-impression Google rankings against AI citations and track AI referral traffic.
+- Optional Serper, Brave Search, and Exa hooks in `scripts/prompt_research.py`, plus `aeo/.env` support for Open PageRank in `scripts/entity_check.py`.
+- Conditional Google Search Console, Backlinks Authority, and AI Referral Traffic cards in `scripts/build_report.py` (`aeo/report.html`).
+- `references/mcp-connectors.md` — Practitioner guide for official Google Analytics 4 MCP (`analytics-mcp`), official DataForSEO MCP, community Google Search Console MCP (`mcp-server-gsc`), and Cloudflare/PostHog/GitHub MCPs.
+
 ## [1.0.0] - 2026-12-18
 
 ### Added

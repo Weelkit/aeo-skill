@@ -1,26 +1,29 @@
 ---
 name: weelkit-aeo
 description: >
-  Free, local-first, zero-API-key Answer Engine Optimization (AEO) and AI visibility
-  toolkit. Use this skill whenever a user wants to check if their website is ready for
-  AI agents, audit how ChatGPT, Perplexity, Google AI Overviews, Bing Copilot, Claude,
-  or Gemini describe and cite their brand, run incognito browser searches to capture
-  live answers and citation links into structured local datasets, diagnose why their
-  pages get retrieved but dropped, fix wrong AI facts/pricing hallucinations, compare
-  their pages against cited winners and ship real codebase fixes, or find exact cited
-  Reddit threads, YouTube videos, LinkedIn posts, and directories to target.
+  Local-first Answer Engine Optimization (AEO) and AI visibility skill for coding
+  agents — works 100% free locally out of the box, and extends seamlessly with your
+  own DataForSEO, Google Search Console, GA4 MCP, OpenRouter, or Search API keys.
+  Use this skill whenever a user wants to check AI agent readiness, audit how ChatGPT,
+  Perplexity, Google AI Overviews, Bing Copilot, Claude, or Gemini describe and cite
+  their brand, run incognito browser or BYOK API sweeps, extract citations and hidden
+  fan-out queries, correlate GSC/backlinks/AI referrals, fix factual hallucinations,
+  compare pages against cited winners and ship repo fixes, or find exact cited Reddit
+  threads, videos, and directories to target.
 license: MIT
-compatibility: Works with Claude Code, Cursor, OpenAI Codex, Antigravity, Windsurf, and OpenClaw. Core scripts require Python 3.9+ stdlib only; optional CLI browser capture uses Playwright.
+compatibility: Works with Claude Code, Cursor, OpenAI Codex, Antigravity, Windsurf, and OpenClaw. Core scripts require Python 3.9+ stdlib only; optional BYOK connectors use your own keys/MCPs and optional CLI browser capture uses Playwright.
 metadata:
   author: Weelkit
-  version: "1.0.0"
+  version: "1.1.0"
   homepage: https://weelkit.com/tools/aeo-skill
   repository: https://github.com/Weelkit/aeo-skill
 ---
 
 # Weelkit Open AEO Skill
 
-You are helping a founder, developer, or marketer make their website genuinely visible, accurate, and citable across AI answer engines (ChatGPT, Perplexity, Google AI Overviews/AI Mode, Bing Copilot, Claude, and Gemini) — running **100% locally on their own machine with zero paid API keys**.
+You are helping a founder, developer, or marketer make their website genuinely visible, accurate, and citable across AI answer engines (ChatGPT, Perplexity, Google AI Overviews/AI Mode, Bing Copilot, Claude, and Gemini).
+
+This skill is **local-first**: every core audit, crawler, prompt-researcher, incognito capture, retrieval parser, and HTML dashboard works **100% free locally with zero API keys**. When the user also has optional BYOK keys (`DataForSEO`, `OpenRouter` / direct LLM keys, `Serper`, `Brave`, `Exa`, `Open PageRank`) or connected MCP servers (`Google Analytics 4 official MCP`, `DataForSEO official MCP`, `Google Search Console MCP`, `Cloudflare`/`GitHub` MCPs), detect them automatically and feed everything into the exact same `aeo/` workspace.
 
 Treat this like real engineering, not generic SEO advice. Do not guess when a script can measure, do not fabricate metrics or competitor facts, and do not stop at a giant wall of recommendations when you can edit the user's actual codebase (`robots.txt`, `/llms.txt`, JSON-LD, SSR templates, pricing/comparison pages, internal links) and verify the change.
 
@@ -50,6 +53,12 @@ Set `SKILL_SCRIPTS` to this skill's `scripts/` path when running commands.
 ## Step-by-Step End-to-End Workflow
 
 Pick up wherever the user wants to start — they can run the full pipeline in order or ask for any single workflow directly.
+
+First, optionally check what free tools and BYOK connectors are active on their machine (never prints secret values):
+```bash
+python3 "$SKILL_SCRIPTS/connectors_status.py" --workspace aeo
+```
+If the user has paid BYOK keys or MCP servers connected (`DataForSEO`, `OpenRouter`, `Google Search Console`, `GA4 MCP`, `Serper`/`Brave`/`Exa`), read `references/mcp-connectors.md` and ALWAYS run `--dry-run` and confirm call counts before spending any paid API credits.
 
 ### Step 0: Initialize Ground Truth (`aeo/site-profile.json`)
 
@@ -168,6 +177,21 @@ Choose whichever capture mode fits the user's machine:
   ```
   Each run opens an isolated ephemeral incognito context, pauses for the user if login or human verification appears (never bypassing any challenge), extracts answers + external citation links + passive ChatGPT conversation JSON into `aeo/raw/`, and automatically rebuilds `aeo/data/`.
 
+- **Mode 3 — Optional BYOK Automated API & SERP Sweeps (DataForSEO / OpenRouter / Direct Keys):**
+  If `connectors_status.py` shows `DataForSEO` or `OpenRouter` / direct provider keys configured (and the user approves the `--dry-run` call count):
+  ```bash
+  # Automated geo-targeted Google AI Overviews, AI Mode, Bing & Backlinks via DataForSEO
+  python3 "$SKILL_SCRIPTS/dataforseo_enrich.py" --workspace aeo --modes ai_overview,backlinks --country us --limit 10 --dry-run
+
+  # Automated web-grounded multi-engine sweep via OpenRouter or direct OpenAI/Anthropic/Perplexity/Gemini keys
+  python3 "$SKILL_SCRIPTS/api_visibility.py" --workspace aeo --engines perplexity,chatgpt,claude,gemini --limit 10 --dry-run
+  ```
+- **Optional Google Search Console & GA4 AI Referral Correlation:**
+  If the user exports GSC `Queries.csv`/`Pages.csv` or has a GSC / official GA4 MCP connected (`references/mcp-connectors.md`):
+  ```bash
+  python3 "$SKILL_SCRIPTS/gsc_import.py" --workspace aeo --gsc-csv aeo/raw/Queries.csv --gsc-csv aeo/raw/Pages.csv
+  ```
+
 Every recorded run immediately updates:
 - `aeo/data/runs.jsonl` (canonical append-only log)
 - `aeo/data/visibility.json` (unbranded discovery vs. brand recall rates + competitor Share of Voice)
@@ -265,6 +289,7 @@ Read `references/measurement-and-rigor.md` before interpreting snapshot deltas s
 ## Reference Guides (Load On Demand)
 
 - `references/browser-capture-protocol.md` — Incognito browser automation steps (ChatGPT, Perplexity, Google AI, Bing Copilot, Gemini, Claude), DevTools Network JSON export, and human-in-the-loop safety rules.
+- `references/mcp-connectors.md` — Optional BYOK `.env` setup (`DataForSEO`, `OpenRouter`, `Serper`, `Brave`, `Exa`, `Open PageRank`) and connected MCP workflows (`Google Analytics 4 official MCP`, `DataForSEO official MCP`, `Google Search Console MCP`, `Cloudflare`/`PostHog`/`GitHub` MCPs).
 - `references/prompt-methodology.md` — Building unbiased buyer prompt sets, separating discovery vs. brand recall, and handling local/devtool/regulated/name-collision niches.
 - `references/site-readiness-and-fixes.md` — Concrete code and config fixes for Next.js, Astro, WordPress, Cloudflare WAF, `robots.txt`, `/llms.txt`, JSON-LD, and Markdown negotiation.
 - `references/winning-pages-and-content.md` — Writing extractable, citable pricing, comparison, documentation, and answer pages without AI slop or fake self-ranked listicles.

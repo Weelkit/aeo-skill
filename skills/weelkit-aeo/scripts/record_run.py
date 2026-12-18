@@ -232,6 +232,7 @@ def rebuild_aggregates(workspace_dir: str | Path) -> Dict[str, Any]:
     readiness = read_json(ws / "readiness.json", {}) or {}
     site_graph = read_json(ws / "site-graph.json", {}) or {}
     retrieval = read_json(ws / "data" / "retrieval.json", {}) or {}
+    gsc = read_json(ws / "data" / "gsc.json", {}) or {}
     runs = read_jsonl(ws / "data" / "runs.jsonl")
 
     brand = profile.get("brand", "")
@@ -528,6 +529,14 @@ def rebuild_aggregates(workspace_dir: str | Path) -> Dict[str, Any]:
             "title": f"Upgrade retrieved-but-dropped page: {du}",
             "detail": f"AI retrieved this page ({dp.get('drop_count', 1)}x) but cited competitors instead.",
             "action": f"Run scripts/page_compare.py {du} {' '.join(beaten[:2])} to close structural, table, and direct-answer gaps.",
+        })
+    for gp in (gsc.get("google_winners_not_cited_by_ai") or [])[:5]:
+        gaps.append({
+            "priority": "P1",
+            "category": "gsc_ai_gap",
+            "title": f"High-impression Google page not yet cited by AI: {gp.get('url')}",
+            "detail": f"{gp.get('impressions', 0)} impressions, avg pos {gp.get('position', '?')} in Google Search Console, 0 AI citations.",
+            "action": "Add a concise direct-answer lead, structured HTML comparison/pricing table, and JSON-LD so AI engines extract it as reliably as Google ranks it.",
         })
     missing_offsite = [u for u in cited_urls_list if not u["is_own_site"] and u["brand_gap"] == "brand_missing"]
     for u in missing_offsite[:6]:

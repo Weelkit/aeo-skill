@@ -3,11 +3,11 @@
 [![CI](https://github.com/Weelkit/aeo-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/Weelkit/aeo-skill/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B%20stdlib-informational.svg)](#scripts)
-[![Zero API Keys](https://img.shields.io/badge/API%20Keys-None-brightgreen.svg)](https://weelkit.com/tools/aeo-skill)
+[![Local-First](https://img.shields.io/badge/Mode-Local--First%20%2B%20BYOK%2FMCP-brightgreen.svg)](https://weelkit.com/tools/aeo-skill)
 
-Free, local-first, zero-API-key **Answer Engine Optimization (AEO)** skill for coding agents. Works out of the box in **Claude Code, Cursor, OpenAI Codex, Antigravity, Windsurf, and OpenClaw**.
+**Local-first Answer Engine Optimization (AEO)** skill for coding agents. Works **100% free out of the box** with zero API keys, and plugs straight into your own **DataForSEO, Google Search Console, GA4 MCP, OpenRouter, or Search API** keys whenever you want deeper scale.
 
-Audit technical AI readiness, crawl your site, mine real buyer prompts from free public endpoints, run clean incognito browser captures on ChatGPT, Perplexity, Google AI Overviews, and Bing Copilot, extract cited links and fan-out queries, and ship codebase fixes locally.
+Compatible with **Claude Code, Cursor, OpenAI Codex, Antigravity, Windsurf, and OpenClaw**.
 
 ## Install
 
@@ -34,14 +34,15 @@ Ask your agent:
 - *"Check if `https://mysite.com` is ready for AI agents, crawl our key pages, and fix any `robots.txt`, SSR, `llms.txt`, or JSON-LD gaps."*
 - *"Research 20 real unbranded buyer prompts for our product using Google, Reddit, and Hacker News."*
 - *"Open an incognito browser, run our top 10 prompts on Perplexity and ChatGPT, capture every answer and cited URL into `aeo/data/`, and build `aeo/report.html`."*
-- *"Analyze the exported ChatGPT conversation JSONs in `aeo/raw/` for hidden fan-out queries and retrieved-but-dropped pages."*
+- *"Run DataForSEO AI Overviews + backlinks and correlate with our Google Search Console export to find high-impression pages AI is dropping."*
 - *"Compare our `/pricing` page against the top cited URLs and update our source file to close the structural gaps."*
 - *"List every cited Reddit thread and review directory where our brand is missing."*
 
-Or run any script directly from your terminal (11 core scripts use Python 3.9+ stdlib only):
+Or run scripts directly from your terminal (Python 3.9+ stdlib only):
 ```bash
 SCRIPTS=./skills/weelkit-aeo/scripts
 
+python3 "$SCRIPTS/connectors_status.py" --workspace aeo
 python3 "$SCRIPTS/readiness_check.py" "https://example.com" --workspace aeo
 python3 "$SCRIPTS/site_crawl.py" "https://example.com" --workspace aeo --max-pages 35
 python3 "$SCRIPTS/prompt_research.py" --brand "Acme" --domain "example.com" --category "headless CMS" --competitors "Strapi,Sanity" --workspace aeo
@@ -50,28 +51,38 @@ python3 "$SCRIPTS/generate_assets.py" --workspace aeo
 python3 "$SCRIPTS/build_report.py" --workspace aeo   # opens standalone aeo/report.html
 ```
 
-For optional CLI incognito browser capture (if your agent does not already have a browser tool):
-```bash
-pip install playwright && python3 -m playwright install chromium
-python3 "$SCRIPTS/browser_capture.py" --workspace aeo --engines perplexity,google,chatgpt --limit 8
-```
+## Optional BYOK Keys & MCP Connectors
+
+All core scripts work free locally with zero keys. Drop optional keys into `aeo/.env` (gitignored) or connect MCP servers to unlock deeper data in the same `aeo/` workspace and `aeo/report.html`:
+
+- **DataForSEO (`DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD` or official DataForSEO MCP):** Geo-targeted Google AI Overviews, Google AI Mode, Bing SERP, monthly search volume, Backlinks authority (quality vs. noise), and LLM Mentions (`scripts/dataforseo_enrich.py`).
+- **OpenRouter (`OPENROUTER_API_KEY`) or direct OpenAI / Anthropic / Perplexity / Gemini keys:** Automated web-grounded sweeps across Perplexity Sonar, ChatGPT, Claude, Gemini, Grok, DeepSeek, Meta, and Qwen (`scripts/api_visibility.py`).
+- **Google Search Console (CSV export or community GSC MCP `mcp-server-gsc`):** Correlates organic clicks/impressions/rank against AI citations (`scripts/gsc_import.py`).
+- **Google Analytics 4 (official Google MCP `analytics-mcp`):** Pulls real AI referral traffic (`chatgpt.com`, `perplexity.ai`, `claude.ai`, `gemini.google.com`) and conversions (`scripts/gsc_import.py --ga4-file`).
+- **Serper / Brave / Exa / Open PageRank:** Auto-enriches `prompt_research.py` and `entity_check.py` when set.
+
+See [`skills/weelkit-aeo/references/mcp-connectors.md`](skills/weelkit-aeo/references/mcp-connectors.md) for setup details.
 
 ## Scripts
 
-| Script | What it does |
-| :--- | :--- |
-| [`readiness_check.py`](skills/weelkit-aeo/scripts/readiness_check.py) | 4-stage AI readiness audit, live 5-bot HTTP probes, WAF/Cloudflare check, search-vs-training `robots.txt`, SSR, JSON-LD, `/llms.txt`, Markdown negotiation, `/.well-known/` protocols |
-| [`site_crawl.py`](skills/weelkit-aeo/scripts/site_crawl.py) | Internal crawl for broken pages (4xx/5xx), redirect chains, orphans, duplicate titles/H1s, missing canonicals, `noindex` traps, thin/CSR pages |
-| [`prompt_research.py`](skills/weelkit-aeo/scripts/prompt_research.py) | Mines real buyer prompts via Google/Bing/YouTube Suggest, Reddit (with Pullpush fallback), and HN Algolia; outputs `prompts.json` + `paste-pack.md` |
-| [`entity_check.py`](skills/weelkit-aeo/scripts/entity_check.py) | Wikidata, Wikipedia, brand name-collision risk, Common Crawl CDX coverage, optional free Open PageRank (`OPEN_PAGERANK_KEY`) |
-| [`browser_capture.py`](skills/weelkit-aeo/scripts/browser_capture.py) | Optional headful local incognito Playwright runner (`perplexity`, `chatgpt`, `google`, `bing`) |
-| [`record_run.py`](skills/weelkit-aeo/scripts/record_run.py) | Normalizes captured runs into `runs.jsonl`, `visibility.json`, `citations.csv`, `hallucinations.json`, `gaps.json`, and daily snapshots |
-| [`analyze_retrieval.py`](skills/weelkit-aeo/scripts/analyze_retrieval.py) | Extracts hidden fan-out queries, retrieved-vs-cited URLs, and retrieved-but-dropped own pages from ChatGPT/Gemini/Perplexity JSON |
-| [`page_compare.py`](skills/weelkit-aeo/scripts/page_compare.py) | Compares your URL side-by-side against top AI-cited winners (SSR depth, tables, pricing clarity, headings, dates, JSON-LD) |
-| [`offsite_intel.py`](skills/weelkit-aeo/scripts/offsite_intel.py) | Ranks cited Reddit threads (`r/...`), YouTube, LinkedIn, directories, and roundups with brand mention-gap tags into `aeo/offsite/` |
-| [`generate_assets.py`](skills/weelkit-aeo/scripts/generate_assets.py) | Generates grounded starter `llms.txt`, `robots-ai-snippet.txt`, and Schema.org JSON-LD |
-| [`build_report.py`](skills/weelkit-aeo/scripts/build_report.py) | Builds self-contained interactive `aeo/report.html` (no server required) |
-| [`diff_snapshots.py`](skills/weelkit-aeo/scripts/diff_snapshots.py) | Compares baseline vs. latest snapshot in `aeo/snapshots/` |
+| Script | Mode | What it does |
+| :--- | :--- | :--- |
+| [`connectors_status.py`](skills/weelkit-aeo/scripts/connectors_status.py) | Free | Shows active local tools and configured BYOK connectors (never prints secrets) |
+| [`readiness_check.py`](skills/weelkit-aeo/scripts/readiness_check.py) | Free | 4-stage AI readiness audit, live 5-bot HTTP probes, WAF/Cloudflare check, search-vs-training `robots.txt`, SSR, JSON-LD, `/llms.txt`, Markdown negotiation, `/.well-known/` protocols |
+| [`site_crawl.py`](skills/weelkit-aeo/scripts/site_crawl.py) | Free | Internal crawl for broken pages (4xx/5xx), redirect chains, orphans, duplicate titles/H1s, missing canonicals, `noindex` traps, thin/CSR pages |
+| [`prompt_research.py`](skills/weelkit-aeo/scripts/prompt_research.py) | Free + BYOK | Mines real buyer prompts via Google/Bing/YouTube Suggest, Reddit (Pullpush fallback), and HN Algolia (+ optional Serper/Brave/Exa); outputs `prompts.json` + `paste-pack.md` |
+| [`entity_check.py`](skills/weelkit-aeo/scripts/entity_check.py) | Free + BYOK | Wikidata, Wikipedia, brand name-collision risk, Common Crawl CDX coverage (+ optional free Open PageRank) |
+| [`browser_capture.py`](skills/weelkit-aeo/scripts/browser_capture.py) | Free (Playwright) | Optional headful local incognito Chromium runner (`perplexity`, `chatgpt`, `google`, `bing`) |
+| [`dataforseo_enrich.py`](skills/weelkit-aeo/scripts/dataforseo_enrich.py) | BYOK | Geo-targeted Google AI Overviews, AI Mode, Bing SERP, search volume, Backlinks authority, and LLM Mentions (`--dry-run` supported) |
+| [`api_visibility.py`](skills/weelkit-aeo/scripts/api_visibility.py) | BYOK | Automated multi-engine web-grounded sweeps via OpenRouter or direct OpenAI/Anthropic/Perplexity/Gemini keys (`--dry-run` supported) |
+| [`gsc_import.py`](skills/weelkit-aeo/scripts/gsc_import.py) | Free / MCP | Imports GSC CSVs or GSC/GA4 MCP exports to surface high-impression Google winners missing from AI and track AI referral traffic |
+| [`record_run.py`](skills/weelkit-aeo/scripts/record_run.py) | Free | Normalizes all runs into `runs.jsonl`, `visibility.json`, `citations.csv`, `hallucinations.json`, `gaps.json`, and daily snapshots |
+| [`analyze_retrieval.py`](skills/weelkit-aeo/scripts/analyze_retrieval.py) | Free | Extracts hidden fan-out queries, retrieved-vs-cited URLs, and retrieved-but-dropped own pages from ChatGPT/Gemini/Perplexity JSON |
+| [`page_compare.py`](skills/weelkit-aeo/scripts/page_compare.py) | Free | Compares your URL side-by-side against top AI-cited winners (SSR depth, tables, pricing clarity, headings, dates, JSON-LD) |
+| [`offsite_intel.py`](skills/weelkit-aeo/scripts/offsite_intel.py) | Free | Ranks cited Reddit threads (`r/...`), YouTube, LinkedIn, directories, and roundups with brand mention-gap tags into `aeo/offsite/` |
+| [`generate_assets.py`](skills/weelkit-aeo/scripts/generate_assets.py) | Free | Generates grounded starter `llms.txt`, `robots-ai-snippet.txt`, and Schema.org JSON-LD |
+| [`build_report.py`](skills/weelkit-aeo/scripts/build_report.py) | Free | Builds self-contained interactive `aeo/report.html` (including optional GSC, Backlinks & AI Referral cards when imported) |
+| [`diff_snapshots.py`](skills/weelkit-aeo/scripts/diff_snapshots.py) | Free | Compares baseline vs. latest snapshot in `aeo/snapshots/` |
 
 ## Tests
 
@@ -79,10 +90,6 @@ python3 "$SCRIPTS/browser_capture.py" --workspace aeo --engines perplexity,googl
 python3 -m unittest discover -s skills/weelkit-aeo/scripts/tests -v
 ```
 
-## Free Local Skill vs. Weelkit Cloud
-
-Everything here is MIT licensed and works 100% locally with no Weelkit account. Need automated daily tracking across 11 AI engines, multi-country monitoring, server bot telemetry, and autonomous AEO agents? See [Weelkit Cloud](https://weelkit.com) or the [skill guide](https://weelkit.com/tools/aeo-skill).
-
 ## License
 
-[MIT](LICENSE) — built by [Weelkit](https://weelkit.com).
+[MIT](LICENSE) — built by [Weelkit](https://weelkit.com). See the [quick guide](https://weelkit.com/tools/aeo-skill) or [CHANGELOG.md](CHANGELOG.md).
