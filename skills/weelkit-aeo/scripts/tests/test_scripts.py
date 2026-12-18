@@ -20,6 +20,7 @@ import build_report
 import connectors_status
 import dataforseo_enrich
 import diff_snapshots
+import directory_matcher
 import generate_assets
 import gsc_import
 import offsite_intel
@@ -430,6 +431,56 @@ class TestLocalFirstConnectors(unittest.TestCase):
             self.assertIn("Google Search Console", html_text)
             self.assertIn("AI Referral Traffic", html_text)
             self.assertIn("ChatGPT", html_text)
+
+    def test_directory_matcher_ranking_ai_boost_and_dedup(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp) / "aeo"
+            common.ensure_workspace(ws)
+            common.write_json(
+                ws / "site-profile.json",
+                {
+                    "brand": "Weelkit",
+                    "domain": "weelkit.com",
+                    "category": "AI visibility & AEO platform",
+                    "summary": "Autonomous AI search visibility tracker and AEO platform.",
+                    "starting_price": 49,
+                    "currency": "USD",
+                    "facts": ["Tracks 11 AI engines."],
+                },
+            )
+            common.write_json(
+                ws / "data" / "citations.json",
+                {"domains": [{"domain": "g2.com", "citations": 5}]},
+            )
+            common.write_json(
+                ws / "data" / "backlinks.json",
+                {"quality_referring_domains": [{"domain": "producthunt.com", "rank": 90}]},
+            )
+            fixture_catalog = ws / "raw" / "fixture-dirs.json"
+            common.write_json(
+                fixture_catalog,
+                [
+                    {"name": "Product Hunt", "url": "https://www.producthunt.com", "domain_rating": 91, "link_type": "Dofollow", "pricing": "Free", "category": "🚀 Startup Directory", "description": "Already linked"},
+                    {"name": "G2", "url": "https://www.g2.com", "domain_rating": 86, "link_type": "Nofollow", "pricing": "Free", "category": "⭐️ Review Directory", "description": "Software reviews"},
+                    {"name": "FutureTools", "url": "https://www.futuretools.io", "domain_rating": 72, "link_type": "Dofollow", "pricing": "Free", "category": "🤖 AI Directory", "description": "AI tools list"},
+                    {"name": "LowDR Farm", "url": "https://spammy.example.org", "domain_rating": 12, "link_type": "Dofollow", "pricing": "Free", "category": "🤖 AI Directory", "description": "Too low DR"},
+                    {"name": "Paid Only", "url": "https://paidonly.example.org", "domain_rating": 80, "link_type": "Dofollow", "pricing": "Paid", "category": "🤖 AI Directory", "description": "Paid"},
+                ],
+            )
+            res = directory_matcher.match_directories(ws, input_file=fixture_catalog, min_dr=40)
+            names = [d["name"] for d in res["directories"]]
+            # Product Hunt skipped (already linked), LowDR skipped, Paid skipped; G2 ranked #1 due to AI-cited boost!
+            self.assertEqual(names, ["G2", "FutureTools"])
+            self.assertEqual(res["skipped_already_linked"], 1)
+            self.assertEqual(res["ai_cited_matches"], 1)
+            self.assertTrue((ws / "offsite" / "backlink-directories.csv").exists())
+            md_text = (ws / "offsite" / "backlink-directories.md").read_text(encoding="utf-8")
+            self.assertIn("Grounded Submission Kit", md_text)
+            self.assertIn("Weelkit", md_text)
+
+            html_text = build_report.build_html_report(ws).read_text(encoding="utf-8")
+            self.assertIn("High-Authority Backlink", html_text)
+            self.assertIn("AI Cited (5x)", html_text)
 
 
 if __name__ == "__main__":

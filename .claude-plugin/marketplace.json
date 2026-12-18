@@ -6,14 +6,14 @@
   },
   "metadata": {
     "description": "Local-first Answer Engine Optimization (AEO) skill for coding agents — free out of the box, extensible with your own DataForSEO, Google Search Console, GA4 MCP, and OpenRouter keys.",
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
   "plugins": [
     {
       "name": "aeo",
       "source": "./",
-      "description": "Local-first AEO skill: audit AI agent readiness, mine buyer prompts, run incognito browser or BYOK API sweeps, connect DataForSEO / GSC / GA4 MCP, diagnose retrieved-but-dropped pages, and ship codebase fixes.",
-      "version": "1.1.0",
+      "description": "Local-first AEO skill: audit AI agent readiness, mine buyer prompts, run incognito browser or BYOK API sweeps, connect DataForSEO / GSC / GA4 MCP, match 1,750+ backlink directories, and ship codebase fixes.",
+      "version": "1.2.0",
       "license": "MIT",
       "keywords": [
         "aeo",

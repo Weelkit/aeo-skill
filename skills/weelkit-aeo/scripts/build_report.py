@@ -35,6 +35,7 @@ def build_html_report(workspace_dir: str | Path) -> Path:
     gsc = read_json(ws / "data" / "gsc.json", {}) or {}
     backlinks = read_json(ws / "data" / "backlinks.json", {}) or {}
     ai_referrals = read_json(ws / "data" / "ai_referrals.json", {}) or {}
+    dir_targets = read_json(ws / "data" / "directory_targets.json", {}) or {}
 
     brand = profile.get("brand") or visibility.get("brand") or readiness.get("domain") or "Website"
     domain = profile.get("domain") or readiness.get("domain") or visibility.get("domain") or ""
@@ -175,6 +176,33 @@ def build_html_report(workspace_dir: str | Path) -> Path:
             f"Conversions: <strong>{escape_html(ai_referrals.get('total_conversions', 0))}</strong></p>"
             "<table><thead><tr><th style='width:130px'>Engine</th><th>Landing Page</th><th style='width:100px'>Sessions</th><th style='width:110px'>Conversions</th></tr></thead>"
             f"<tbody>{''.join(ref_rows)}</tbody></table></div>"
+        )
+
+    if dir_targets.get("directories"):
+        dt_rows = []
+        for d in (dir_targets.get("directories") or [])[:25]:
+            lt = str(d.get("link_type") or "")
+            lt_badge = _badge(lt, "ok") if lt.lower() == "dofollow" else _badge(lt or "—", "neutral")
+            ai_cell = _badge(f"AI Cited ({d.get('ai_citation_count', 1)}x)", "info") if d.get("ai_cited_in_niche") else "<span class='muted'>—</span>"
+            dt_rows.append(
+                f"<tr><td><a href='{escape_html(d.get('url'))}' target='_blank' rel='noreferrer'><strong>{escape_html(d.get('name'))}</strong></a>"
+                f"<div class='sub'>{escape_html((d.get('description') or '')[:120])}</div></td>"
+                f"<td><strong>{escape_html(d.get('domain_rating', 0))}</strong></td>"
+                f"<td>{lt_badge}</td>"
+                f"<td>{escape_html(d.get('pricing', ''))}</td>"
+                f"<td><span class='badge badge-neutral'>{escape_html(d.get('category', ''))}</span></td>"
+                f"<td>{ai_cell}</td></tr>"
+            )
+        dt_tbody = "".join(dt_rows)
+        optional_cards_html += (
+            f"<div class='card'><h2>High-Authority Backlink &amp; Directory Submission Targets</h2>"
+            f"<p class='muted'>Matched <strong>{escape_html(dir_targets.get('shortlist_count', 0))}</strong> targets from "
+            f"<strong>{escape_html(dir_targets.get('catalog_total', 0))}</strong> open-source directories "
+            f"(AI-cited in niche: <strong>{escape_html(dir_targets.get('ai_cited_matches', 0))}</strong> · "
+            f"Already-linked skipped: <strong>{escape_html(dir_targets.get('skipped_already_linked', 0))}</strong>). "
+            f"Full submission kit in <code>aeo/offsite/backlink-directories.md</code>.</p>"
+            "<table><thead><tr><th>Directory</th><th style='width:65px'>DR</th><th style='width:100px'>Link</th><th style='width:95px'>Pricing</th><th style='width:155px'>Category</th><th style='width:125px'>AI Signal</th></tr></thead>"
+            f"<tbody>{dt_tbody}</tbody></table></div>"
         )
 
     # Cited URLs JSON embedded cleanly for instant client-side search & channel filtering

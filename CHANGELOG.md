@@ -2,6 +2,12 @@
 
 All notable changes to `Weelkit/aeo-skill` are documented here.
 
+## [1.2.0] - 2026-12-18
+
+### Added
+- `scripts/directory_matcher.py` — Fetches and caches the open-source MIT-licensed 1,750+ directory catalog (`volodstaimi/Startup-Launch-List`), matches relevant categories from `aeo/site-profile.json`, filters by Domain Rating / Dofollow / Free-Freemium pricing, boosts directories actually cited by AI in `aeo/data/citations.json`, automatically skips already-linked domains in `aeo/data/backlinks.json`, and generates `aeo/offsite/backlink-directories.md` (with a grounded submission kit) and `.csv`.
+- Conditional High-Authority Backlink & Directory Submission Targets card in `scripts/build_report.py` (`aeo/report.html`).
+
 ## [1.1.0] - 2026-12-18
 
 ### Added

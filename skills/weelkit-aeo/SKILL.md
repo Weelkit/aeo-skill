@@ -14,7 +14,7 @@ license: MIT
 compatibility: Works with Claude Code, Cursor, OpenAI Codex, Antigravity, Windsurf, and OpenClaw. Core scripts require Python 3.9+ stdlib only; optional BYOK connectors use your own keys/MCPs and optional CLI browser capture uses Playwright.
 metadata:
   author: Weelkit
-  version: "1.1.0"
+  version: "1.2.0"
   homepage: https://weelkit.com/tools/aeo-skill
   repository: https://github.com/Weelkit/aeo-skill
 ---
@@ -253,17 +253,18 @@ Apply changes cleanly inside the user's repo (matching their exact framework, st
 
 ---
 
-### Workflow 7: Off-Site Citation & Community Playbook
+### Workflow 7: Off-Site Citation, Community & Backlink Directory Playbook
 
-AI engines rarely rely solely on what a brand says about itself. Generate the ranked off-site action playbook from your captured citations and community research:
+AI engines rarely rely solely on what a brand says about itself. Generate both your **live cited-channel targets** and your **high-authority backlink directory shortlist** (matched dynamically against the open-source 1,750+ directory catalog from `volodstaimi/Startup-Launch-List`, automatically boosting directories AI actually cites in your niche and skipping directories you already have backlinks from):
 
 ```bash
 python3 "$SKILL_SCRIPTS/offsite_intel.py" --workspace aeo
+python3 "$SKILL_SCRIPTS/directory_matcher.py" --workspace aeo --min-dr 40 --limit 40
 ```
 
-Read `references/offsite-and-authority.md` and walk the user through `aeo/offsite/targets.csv`, `aeo/offsite/reddit-targets.md`, and `aeo/offsite/directory-targets.md`:
-- Exact **Reddit threads & subreddits (`r/...`)** already cited for their buyer prompts where their brand is missing.
-- Exact **YouTube videos**, **LinkedIn posts**, **review directories** (G2, Capterra, Software Advice, GetApp, AlternativeTo, TrustRadius, GitHub), and **editorial roundups** shaping AI answers.
+Read `references/offsite-and-authority.md` and walk the user through:
+- `aeo/offsite/reddit-targets.md` & `aeo/offsite/directory-targets.md` — exact **Reddit threads (`r/...`)**, **YouTube videos**, **LinkedIn posts**, review directories, and editorial roundups already cited for their buyer prompts where their brand is missing.
+- `aeo/offsite/backlink-directories.md` & `.csv` — ranked free/freemium high-DR dofollow directories matched to their category, paired with a grounded **Submission Kit** (brand name, canonical URL, tagline, description, verified pricing & facts) ready to submit cleanly.
 - Draft helpful, transparent, non-spammy contribution templates or directory listing updates grounded strictly in `aeo/site-profile.json`.
 
 ---

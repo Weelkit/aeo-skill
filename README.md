@@ -79,6 +79,7 @@ See [`skills/weelkit-aeo/references/mcp-connectors.md`](skills/weelkit-aeo/refer
 | [`analyze_retrieval.py`](skills/weelkit-aeo/scripts/analyze_retrieval.py) | Free | Extracts hidden fan-out queries, retrieved-vs-cited URLs, and retrieved-but-dropped own pages from ChatGPT/Gemini/Perplexity JSON |
 | [`page_compare.py`](skills/weelkit-aeo/scripts/page_compare.py) | Free | Compares your URL side-by-side against top AI-cited winners (SSR depth, tables, pricing clarity, headings, dates, JSON-LD) |
 | [`offsite_intel.py`](skills/weelkit-aeo/scripts/offsite_intel.py) | Free | Ranks cited Reddit threads (`r/...`), YouTube, LinkedIn, directories, and roundups with brand mention-gap tags into `aeo/offsite/` |
+| [`directory_matcher.py`](skills/weelkit-aeo/scripts/directory_matcher.py) | Free | Fetches 1,750+ MIT-licensed directories (`volodstaimi/Startup-Launch-List`), filters by category/DR/dofollow/pricing, boosts AI-cited domains, skips already-linked domains, and builds a grounded submission kit |
 | [`generate_assets.py`](skills/weelkit-aeo/scripts/generate_assets.py) | Free | Generates grounded starter `llms.txt`, `robots-ai-snippet.txt`, and Schema.org JSON-LD |
 | [`build_report.py`](skills/weelkit-aeo/scripts/build_report.py) | Free | Builds self-contained interactive `aeo/report.html` (including optional GSC, Backlinks & AI Referral cards when imported) |
 | [`diff_snapshots.py`](skills/weelkit-aeo/scripts/diff_snapshots.py) | Free | Compares baseline vs. latest snapshot in `aeo/snapshots/` |
